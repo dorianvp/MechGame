@@ -7,7 +7,7 @@ extends Mech
 @export var cam_distance: float = 16.0
 @export var cam_height: float = 6.0
 @export var head_height: float = 3.0
-@export var cam_follow: float = 12.0
+@export var cam_follow: float = 16.0
 @export var lock_range: float = 220.0
 @export var focus_follow: float = 4.0 # how fast the camera pans onto a (new) target
 @export var soft_lock_arc: float = 0.2 # min aim alignment (dot) to soft-lock an enemy
@@ -83,14 +83,17 @@ func _detect_impacts(vy_before: float) -> void:
 
 
 func _build_camera() -> void:
-	camera = Camera3D.new()
-	camera.name = "Camera3D"
+	# Use the scene's Camera3D if present; otherwise create one.
+	camera = get_node_or_null("Camera3D")
+	if camera == null:
+		camera = Camera3D.new()
+		camera.name = "Camera3D"
+		camera.fov = base_fov
+		camera.far = 9000.0
+		add_child(camera)
 	camera.top_level = true # world-space transform, immune to body rotation
-	camera.fov = base_fov
-	camera.far = 9000.0
-	add_child(camera)
 	camera.global_position = global_position - Vector3(0, 0, -cam_distance)
-	# Explicitly activate so this script-created camera always renders.
+	# Explicitly activate so the camera always renders.
 	camera.current = true
 	camera.make_current()
 
@@ -181,8 +184,11 @@ func _update_camera(delta: float) -> void:
 	var look_dir := -basis.z
 	var pivot := global_position + Vector3(0, head_height, 0)
 	var desired_pos := pivot - look_dir * cam_distance + Vector3(0, cam_height, 0)
-	var t := 1.0 - exp(-cam_follow * delta)
-	camera.global_position = camera.global_position.lerp(desired_pos, t)
+	# Speed-adaptive follow: the faster you move, the tighter the camera tracks,
+	# so the mech doesn't outrun the frame during boosts/dashes.
+	var hspeed := Vector3(velocity.x, 0.0, velocity.z).length()
+	var follow := cam_follow + clampf(hspeed * 0.18, 0.0, 36.0)
+	camera.global_position = camera.global_position.lerp(desired_pos, 1.0 - exp(-follow * delta))
 
 	# While steering the camera (soft-lock sweep) or unlocked, free-look along the
 	# aim so the view responds to the mouse. When locked and idle, frame the target.

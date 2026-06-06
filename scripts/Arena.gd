@@ -4,7 +4,7 @@ extends Node3D
 ## and the AI enemy, and the HUD. Also handles enemy respawn so the duel is
 ## endless sparring.
 
-const PlayerScript := preload("res://scripts/Player.gd")
+const PlayerScene := preload("res://scenes/Player.tscn")
 const EnemyScript := preload("res://scripts/Enemy.gd")
 const HudScript := preload("res://scripts/HUD.gd")
 const GameOverScript := preload("res://scripts/GameOver.gd")
@@ -155,6 +155,7 @@ func _build_cover() -> void:
 		if _spawn_blocked(Vector2(pos.x, pos.z)):
 			continue
 		var body := StaticBody3D.new()
+		body.add_to_group("cover") # enemies use these to hide
 		add_child(body)
 		body.position = pos
 		var col := CollisionShape3D.new()
@@ -172,12 +173,9 @@ func _build_cover() -> void:
 
 
 func _spawn_player() -> void:
-	player = PlayerScript.new()
-	player.name = "Player"
-	player.model_path = PLAYER_MODEL
-	player.display_name = "RAVEN"
-	player.body_color = Color(0.5, 0.75, 1.0)
-	player.mesh_scale = 1.6
+	# Instanced from the editable scene (model, camera, collision, thrusters are
+	# defined in scenes/Player.tscn; the scripts just configure/animate them).
+	player = PlayerScene.instantiate() as Mech
 	player.position = PLAYER_SPAWN
 	add_child(player)
 	player.died.connect(_on_player_died)

@@ -170,6 +170,19 @@ func _build_collision() -> void:
 
 
 func _build_mesh() -> void:
+	# If a scene already provides MeshPivot/Model, use them; otherwise build.
+	mesh_pivot = get_node_or_null("MeshPivot")
+	if mesh_pivot != null:
+		_model = mesh_pivot.get_node_or_null("Model")
+		if _model != null:
+			if _model.mesh == null and model_path != "":
+				var pm = load(model_path)
+				if pm is Mesh:
+					_model.mesh = pm
+			if _model.mesh != null:
+				_apply_pbr_to_surfaces(_model, _model.mesh)
+		return
+
 	mesh_pivot = Node3D.new()
 	mesh_pivot.name = "MeshPivot"
 	add_child(mesh_pivot)
@@ -209,31 +222,39 @@ func _apply_pbr_to_surfaces(mi: MeshInstance3D, mesh: Mesh) -> void:
 
 
 func _build_thruster() -> void:
-	# Glowing back thruster that brightens with boost usage.
-	_thruster_light = OmniLight3D.new()
-	_thruster_light.name = "ThrusterLight"
-	_thruster_light.light_color = Color(0.3, 0.7, 1.0)
-	_thruster_light.omni_range = 8.0
-	_thruster_light.light_energy = 0.0
-	_thruster_light.position = Vector3(0.0, 0.6, 1.6)
-	add_child(_thruster_light)
+	# Glowing back thruster that brightens with boost usage. Use scene-provided
+	# nodes when present, otherwise build them.
+	_thruster_light = get_node_or_null("ThrusterLight")
+	if _thruster_light == null:
+		_thruster_light = OmniLight3D.new()
+		_thruster_light.name = "ThrusterLight"
+		_thruster_light.light_color = Color(0.3, 0.7, 1.0)
+		_thruster_light.omni_range = 8.0
+		_thruster_light.light_energy = 0.0
+		_thruster_light.position = Vector3(0.0, 0.6, 1.6)
+		add_child(_thruster_light)
 
-	_thruster_mesh = MeshInstance3D.new()
-	_thruster_mesh.name = "ThrusterGlow"
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	_thruster_mesh.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.emission_enabled = true
-	mat.emission = Color(0.4, 0.8, 1.0)
-	mat.emission_energy_multiplier = 4.0
-	mat.albedo_color = Color(0.4, 0.8, 1.0)
-	_thruster_mesh.material_override = mat
-	_thruster_mesh.position = Vector3(0.0, 0.6, 1.7)
-	_thruster_mesh.scale = Vector3.ZERO
-	add_child(_thruster_mesh)
+	_thruster_mesh = get_node_or_null("ThrusterGlow")
+	if _thruster_mesh == null:
+		_thruster_mesh = MeshInstance3D.new()
+		_thruster_mesh.name = "ThrusterGlow"
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		_thruster_mesh.mesh = sm
+		_thruster_mesh.position = Vector3(0.0, 0.6, 1.7)
+		_thruster_mesh.scale = Vector3.ZERO
+		add_child(_thruster_mesh)
+
+	# Ensure the emissive glow material (kept in code so the scene stays simple).
+	if _thruster_mesh.material_override == null:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.emission_enabled = true
+		mat.emission = Color(0.4, 0.8, 1.0)
+		mat.emission_energy_multiplier = 4.0
+		mat.albedo_color = Color(0.4, 0.8, 1.0)
+		_thruster_mesh.material_override = mat
 
 
 # --- Per-frame timers (call once per physics frame, from apply_movement) ------

@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://cuppel03r5m37"]
+
+[ext_resource type="Script" uid="uid://bp63f0h4ngo8e" path="res://scripts/Player.gd" id="1_player"]
+[ext_resource type="ArrayMesh" uid="uid://dx1ms06r0571j" path="res://Mech concept/model.obj" id="2_model"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 1.2
+height = 4.2
+
+[sub_resource type="SphereMesh" id="SphereMesh_1"]
+radius = 0.5
+height = 1.0
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_player")
+model_path = "res://Mech concept/model.obj"
+display_name = "RAVEN"
+body_color = Color(0.5, 0.75, 1, 1)
+mesh_scale = 1.6
+max_health = 1500.0
+infinite_health = false
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="MeshPivot" type="Node3D" parent="."]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
+
+[node name="Model" type="MeshInstance3D" parent="MeshPivot"]
+mesh = ExtResource("2_model")
+
+[node name="ThrusterLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 1.6)
+light_color = Color(0.3, 0.7, 1, 1)
+light_energy = 0.0
+omni_range = 8.0
+
+[node name="ThrusterGlow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0.6, 1.7)
+mesh = SubResource("SphereMesh_1")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+top_level = true
+fov = 78.0
+far = 9000.0
